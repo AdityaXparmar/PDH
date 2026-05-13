@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block start %}
+
+<style>
+  .card {
+    border-radius: 16px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+  }
+
+  .profile-avatar {
+    width: 110px;
+    height: 110px;
+    object-fit: cover;
+  }
+  .nav-btn {
+  border-radius: 50px;
+  padding: 10px 26px;
+  font-weight: 600;
+  border: none;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+/* Search Medicines → Blue */
+.nav-btn-search {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+/* My Orders → Purple */
+.nav-btn-orders {
+  background-color: #6f42c1;
+  color: #fff;
+}
+
+.nav-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+</style>
+
+<div class="container-fluid py-4">
+  <div class="row">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="col-lg-3 col-md-4 mb-4">
+      <div class="collapse d-md-block" id="mobileSidebar">
+        <div class="card shadow-sm sticky-top" style="top: 90px;">
+          <div class="card-body text-center">
+
+            <img
+              src="https://ui-avatars.com/api/?name={{ user.get_full_name|default:user.username }}&background=6f42c1&color=fff&size=128"
+              class="rounded-circle profile-avatar mb-3"
+              alt="Profile"
+            />
+
+            <h5 class="fw-bold mb-0">
+              {{ user.get_full_name|default:user.username }}
+            </h5>
+            <p class="text-muted small mb-2">{{ user.email }}</p>
+
+            <hr />
+
+            <p class="mb-1">
+              <strong>Org:</strong> {{ user.organization_name }}
+            </p>
+            <!-- <p class="mb-1">
+              <strong>Role:</strong> {{ user.role }}
+            </p> -->
+            <p class="mb-2">
+              <strong>Phone:</strong> {{ user.phone_number }}
+            </p>
+            <p class="mb-2">
+              <strong>License:</strong> {{ user.drug_license_number }}
+            </p>
+
+            <div class="d-grid gap-2 mt-3">
+              <a href="/retailer/profile/" class="btn btn-outline-primary btn-sm">
+                Edit Profile
+              </a>
+              <a href="/logout/" class="btn btn-outline-danger btn-sm">
+                Logout
+              </a>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="col-lg-9 col-md-8">
+
+      <!-- Header -->
+      <div class="text-center text-white py-4 mb-4 rounded"
+           style="background: linear-gradient(135deg, #6f42c1, #0d6efd);">
+
+        <!-- Mobile Sidebar Toggle -->
+        <button
+          class="btn btn-light d-md-none mb-3"
+          data-bs-toggle="collapse"
+          data-bs-target="#mobileSidebar">
+          ☰ Profile
+        </button>
+
+        <h1 class="fw-bold mb-1">🏥 PDH</h1>
+        <p class="lead mb-0">Retailer Dashboard</p>
+      </div>
+
+      <!-- Navigation -->
+      <div class="d-flex justify-content-center gap-3 mb-4 flex-wrap">
+        <a href="/retailer/retailer_dashboard/" class="nav-btn nav-btn-search">
+          🔍 Search Medicines
+        </a>
+        <a href="/retailer/my_orders/" class="nav-btn nav-btn-orders">
+📦 My Orders        </a>
+      </div>
+
+      <!-- Search -->
+      <form method="GET" class="mb-4">
+        <div class="row g-2 justify-content-center">
+          <div class="col-lg-8 col-md-7">
+            <input
+              type="text"
+              name="search"
+              class="form-control form-control-lg"
+              placeholder="Search medicine by name"
+              value="{{ search }}"
+            />
+          </div>
+          <div class="col-lg-2 col-md-3">
+            <button class="btn btn-primary btn-lg w-100">Search</button>
+          </div>
+        </div>
+      </form>
+
+      {% if search %}
+      <div class="text-center mb-4">
+        <a href="?" class="btn btn-outline-secondary btn-sm">Clear Search</a>
+      </div>
+      {% endif %}
+
+      <!-- ================= MEDICINES ================= -->
+      <div class="row">
+        {% for medicines in available_medicines %}
+        <div class="col-xl-4 col-lg-6 col-md-12 mb-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+
+              <h5 class="fw-bold text-primary">
+                {{ medicines.medicine_name }}
+              </h5>
+
+              <p class="mb-1"><strong>Manufacturer:</strong>
+                {{ medicines.medicine_name.med_manufacturer_name }}
+              </p>
+
+              <p class="mb-1"><strong>Pack Size:</strong>
+                {{ medicines.medicine_name.med_pack_size_label }}
+              </p>
+
+              <p class="mb-1">
+                <strong>Composition:</strong><br />
+                {{ medicines.medicine_name.med_short_composition1 }},
+                {{ medicines.medicine_name.med_short_composition2 }}
+              </p>
+
+              <p class="mb-1"><strong>Price:</strong>
+                ₹{{ medicines.medicine_name.med_price }}
+              </p>
+
+              <p class="mb-2"><strong>Available Stock:</strong>
+                {{ medicines.medicine_quantity }}
+              </p>
+
+              <p class="text-muted small mt-auto">
+                <strong>Wholesaler:</strong>
+                {{ medicines.wholesaler.organization_name }}
+              </p>
+
+              <form method="post" class="mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="medicine_id" value="{{ medicines.id }}" />
+
+                <div class="input-group input-group-sm mb-2">
+                  <span class="input-group-text">Qty</span>
+                  <input
+                    type="number"
+                    name="buy_quantity"
+                    class="form-control"
+                    min="1"
+                    max="{{ medicines.medicine_quantity }}"
+                    required
+                  />
+                </div>
+
+                <button type="submit" class="btn btn-success btn-sm w-100">
+                  Place Order
+                </button>
+              </form>
+
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-center">No medicines available.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if available_medicines.has_other_pages %}
+      <nav>
+        <ul class="pagination justify-content-center">
+          {% if available_medicines.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ available_medicines.previous_page_number }}&search={{ search }}">
+              Previous
+            </a>
+          </li>
+          {% endif %}
+
+          <li class="page-item disabled">
+            <span class="page-link">
+              Page {{ available_medicines.number }} of {{ available_medicines.paginator.num_pages }}
+            </span>
+          </li>
+
+          {% if available_medicines.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ available_medicines.next_page_number }}&search={{ search }}">
+              Next
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+
+    </main>
+  </div>
+</div>
+
+<!-- ================= TOAST ================= -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+  <div id="orderToast" class="toast align-items-center text-bg-success border-0">
+    <div class="d-flex">
+      <div class="toast-body">
+        ✅ Order placed successfully!
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+{% if request.session.order_success %}
+<script>
+  const toast = new bootstrap.Toast(document.getElementById('orderToast'));
+  toast.show();
+</script>
+{% endif %}
+
+{% endblock %}
